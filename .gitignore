@@ -1,0 +1,7 @@
+# build output: only the three programs are kept, for download
+build/*
+!build/fractus.nex
+!build/FPINST.NEX
+!build/FPUNINST.NEX
+
+__pycache__/
