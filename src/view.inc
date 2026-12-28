@@ -305,6 +305,8 @@ dv_r:   ds 8
 dv_t:   ds 8
 t64:    ds 8
 t64b:   ds 8
+pt_re:  ds 8                    ; pt_at's point (tc_fix uses t64b)
+pt_im:  ds 8
 
 ; --- keeping a view sane, and the derived tables ---------------------------
 
@@ -697,16 +699,19 @@ zoom_out:
         jp add64                ; im += (bcy - 96) d_new
 
 box_offsets:                    ; HL = bcx - 128, DE = bcy - 96 (signed),
-        ld a,(s_bcy)            ; the box as it was at the key press
-        sub 96
-        ld e,a
-        sbc a,a
-        ld d,a
-        ld a,(s_bcx)
+        ld hl,s_bcx             ; the box as it was at the key press
+.at:    ld a,(hl)               ; (or HL = bcx: the box now)
+        inc hl
+        ld b,(hl)
         sub 128
         ld l,a
         sbc a,a
         ld h,a
+        ld a,b
+        sub 96
+        ld e,a
+        sbc a,a
+        ld d,a
         ret
 
 ; The point under the box centre (or the screen centre) into the view's
@@ -714,32 +719,38 @@ box_offsets:                    ; HL = bcx - 128, DE = bcy - 96 (signed),
 centre_to_julia:
         call box_offsets
         ld a,(s_box_on)
-        or a
+        call pt_at
+        ld hl,pt_re+4
+        ld de,view+V_JRE
+        call cp32
+        ld hl,pt_im+4
+        ld de,view+V_JIM
+        jp cp32
+
+; (pt_re, pt_im) = the point HL, DE pixels right of and below the screen
+; centre (A = 0: the centre itself), 4.60
+pt_at:  or a
         jr nz,.b
-        ld hl,0
-        ld de,0
+        ld h,a
+        ld l,a
+        ld d,a
+        ld e,a
 .b:     push de
         call off_d
         ld hl,view+V_REL
-        ld de,t64b
+        ld de,pt_re
         call cp64
         ld hl,t64
-        ld de,t64b
+        ld de,pt_re
         call add64
-        ld hl,t64b+4
-        ld de,view+V_JRE
-        call cp32
         pop hl
         call off_d
         ld hl,view+V_IML
-        ld de,t64b
+        ld de,pt_im
         call cp64
         ld hl,t64
-        ld de,t64b
-        call sub64
-        ld hl,t64b+4
-        ld de,view+V_JIM
-        jp cp32
+        ld de,pt_im
+        jp sub64
 
 ; --- printing numbers ------------------------------------------------------------
 

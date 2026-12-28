@@ -276,8 +276,10 @@ ui_inline:
         call help_toggle
         pop bc
 .s:     bit UF_STATUS,b
+        jp nz,status_draw
+        bit UF_WHERE,b          ; the box moved: only row 2
         ret z
-        jp status_draw
+        jp status_draw.r2
 
 ; --- the text lines -------------------------------------------------------------
 ; Rows 1-2 above the picture, 29-30 below it, columns 2-77.
@@ -360,72 +362,15 @@ status_draw:
         djnz .pn
         ld a,(cyc_on)
         or a
-        jr z,.r2
+        jr z,.r29
         ld a,TA_HI
         ld (tm_attr),a
+        ld a,(cyc_dir)          ; SYM+C's direction sticks: show it
+        rla
         ld hl,s_cyc
-        call tc_str
-        ; row 2: where
-.r2:    ld a,TA_NORM
-        ld (tm_attr),a
-        ld bc,0x0203
-        call tc_at_bc
-        ld hl,s_re
-        call tc_str
-        call fix_digits
-        ld hl,pi_on             ; the Z80 alone: 10 digits are all it has
-        dec (hl)
-        inc (hl)
-        jr nz,.d
-        cp 10
-        jr c,.d
-        ld a,10
-.d:     ld (.nd),a
-        ld b,a
-        ld hl,view+V_REL
-        call tc_fix
-        ld hl,s_im
-        call tc_str
-        ld a,(.nd)
-        ld b,a
-        ld hl,view+V_IML
-        call tc_fix
-        ld hl,s_mag
-        call tc_str
-        call tc_mag
-        ld a,TA_DIM             ; which engine
-        ld (tm_attr),a
-        ld hl,s_pionly
-        ld a,(pi_only)
-        or a
-        jr nz,.po
-        ld a,(use32)
-        or a
-        ld hl,s_e16
-        jr z,.en
-        ld hl,s_e32
-.en:    call tc_str
-        ld a,(pi_on)
-        or a
-        jr z,.npi
-        ld hl,s_pion            ; (doubles: no limit to warn of)
-.po:    call tc_str
-        jr .r29
-.npi:   ld hl,(view+V_D+2)      ; past the 32-bit engine's precision?
-        ld a,h
-        or l
-        jr nz,.r29
-        ld hl,(view+V_D)
-        ld a,h
-        or a
-        jr nz,.r29
-        ld a,l
-        cp 16
-        jr nc,.r29
-        ld a,TA_WARN
-        ld (tm_attr),a
-        ld hl,s_prec
-        call tc_str
+        jr nc,.cf
+        ld hl,s_rcyc
+.cf:    call tc_str
         ; row 29: how
 .r29:   ld a,TA_NORM
         ld (tm_attr),a
@@ -503,7 +448,79 @@ status_draw:
 .keys:  ld bc,0x1E03
         ld e,TA_KEY
         ld hl,s_keys
-        jp tm_print
+        call tm_print
+        ; row 2: where. The screen centre, or with the box the point under
+        ; its cross, in yellow (also drawn alone when the box moves: the
+        ; same width, so no blanking first)
+.r2:    ld hl,bcx
+        call box_offsets.at
+        ld a,(box_on)
+        call pt_at
+        ld a,(box_on)
+        or a
+        ld a,TA_NORM
+        jr z,.r2n
+        ld a,TA_HI
+.r2n:   ld (tm_attr),a
+        ld bc,0x0203
+        call tc_at_bc
+        ld hl,s_re
+        call tc_str
+        call fix_digits
+        ld hl,pi_on             ; the Z80 alone: 10 digits are all it has
+        dec (hl)
+        inc (hl)
+        jr nz,.d
+        cp 10
+        jr c,.d
+        ld a,10
+.d:     ld (.nd),a
+        ld b,a
+        ld hl,pt_re
+        call tc_fix
+        ld hl,s_im
+        call tc_str
+        ld a,(.nd)
+        ld b,a
+        ld hl,pt_im
+        call tc_fix
+        ld a,TA_NORM
+        ld (tm_attr),a
+        ld hl,s_mag
+        call tc_str
+        call tc_mag
+        ld a,TA_DIM             ; which engine
+        ld (tm_attr),a
+        ld hl,s_pionly
+        ld a,(pi_only)
+        or a
+        jr nz,.po
+        ld a,(use32)
+        or a
+        ld hl,s_e16
+        jr z,.en
+        ld hl,s_e32
+.en:    call tc_str
+        ld a,(pi_on)
+        or a
+        jr z,.npi
+        ld hl,s_pion            ; (doubles: no limit to warn of)
+.po:    jp tc_str
+.npi:   ld hl,(view+V_D+2)      ; past the 32-bit engine's precision?
+        ld a,h
+        or l
+        ret nz
+        ld hl,(view+V_D)
+        ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp 16
+        ret nc
+        ld a,TA_WARN
+        ld (tm_attr),a
+        ld hl,s_prec
+        jp tc_str
 .nd:    db 0
 
 tc_at_bc:
@@ -588,6 +605,7 @@ s_julia: db "JULIA SET",0
 s_c:     db "C=",0
 s_pal:   db "PAL ",0
 s_cyc:   db " CYCLING",0
+s_rcyc:  db " R-CYCLING",0
 s_re:    db "RE ",0
 s_im:    db "   IM ",0
 s_mag:   db "   ZOOM X",0

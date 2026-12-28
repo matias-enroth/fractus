@@ -48,10 +48,17 @@ s_run:   db 3,21,"/root/fractus/fpi",13,0
 s_fpi:   db "FPI!",0
 s_quit:  db 0xAB,0xA5,0x5A,"Q",1,0xFF,0xFF,0 ; stop, quit (len 1: no 0s)
 
-rdnr:   ld bc,0x243B            ; A = Next register -> its value
-        out (c),a
+rdnr:   ld e,a                  ; A = Next register -> its value (DE
+.l:     ld bc,0x243B            ; gone). Read twice, each after its own
+        out (c),e               ; select, until the two agree: the stub's
+        inc b                   ; Copper NMI (DI can't stop it) selects
+        in d,(c)                ; registers of its own, and one wrong read
+        dec b                   ; of NR 0x62 here left its PC break off
+        out (c),e               ; for good
         inc b
         in a,(c)
+        cp d
+        jr nz,.l
         ret
 
 pi_timing:
@@ -568,6 +575,9 @@ pi_stream:
         xor a
         ld (pi_sum),a
         ld (pi_cnt),a
+        inc a                   ; the Z80 stops: "FROM THE PI", not its
+        ld (pi_skip),a          ; pass (the Pi gives credit, so no hurry)
+        call status_draw
 .rec:   call pi_get
         cp 'E'
         jp z,.end

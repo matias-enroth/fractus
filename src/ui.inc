@@ -16,6 +16,7 @@ CMD_PI    equ 10
 
 UF_STATUS equ 0                 ; uiflags bits: redraw the text lines
 UF_HELP   equ 1                 ; show or hide the help
+UF_WHERE  equ 2                 ; redraw row 2 (the box moved)
 
 frames: dw 0,0                  ; 32 bit
 cmd:    db 0
@@ -79,6 +80,8 @@ isr:    push af
         call box_draw
         ld a,1                  ; the Julia window follows the box
         ld (jw_dirty),a
+        ld hl,uiflags           ; and so does row 2
+        set UF_WHERE,(hl)
 .nb:    pop ix
         pop hl
         pop de
@@ -383,6 +386,8 @@ ui_keys:
         ld (cyc_on),a
 .c_c2:  ld hl,uiflags
         set UF_STATUS,(hl)
+        ld a,1                  ; the Julia window: the colours as they
+        ld (jw_dirty),a         ; stand (it stays still while cycling)
 .c_o:   NEW 5,1                 ; O: orbits on/off
         jr z,.c_p
         ld a,1
@@ -402,6 +407,7 @@ ui_keys:
 .p1:    ld (pal_cur),a
         ld a,1
         ld (pal_dirty),a
+        ld (jw_dirty),a         ; the Julia window has the colours baked in
         ld hl,uiflags
         set UF_STATUS,(hl)
         ret

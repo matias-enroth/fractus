@@ -46,7 +46,8 @@ To build: `./build.sh`, with sjasmplus and Python 3.
   sprites, 16 views of history.
 - SPACE flips between the Mandelbrot set and the Julia set of the point
   under the box; the Julia window shows that Julia set small, live, as the
-  box moves; O shows the point's orbit.
+  box moves; O shows the point's orbit. While the box is out, the
+  coordinates above the picture are those of its cross, in yellow.
 - Famous places: valleys, spirals and a minibrot in the Mandelbrot set,
   the rabbit, dendrite, San Marco, Siegel disk and dust among the Julia
   sets. SPACE from a Julia place shows where its point lies.
@@ -72,7 +73,7 @@ To build: `./build.sh`, with sjasmplus and Python 3.
 | M / N | more / fewer iterations (16-8192) |
 | G | solid guessing on/off |
 | A | the Pi on/off |
-| C | colour cycling (SYM+C reverses) |
+| C | colour cycling (SYM+C reverses; C keeps the direction) |
 | P | next palette |
 | H | help |
 | BREAK | quit |

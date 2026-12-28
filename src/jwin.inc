@@ -126,8 +126,14 @@ jw_colour:
         jr nz,.b1
         xor a
 .b1:    inc a
-.c:     dec a                   ; entry 1-255 -> palette offset 0-254
-        ld l,a
+.c:     dec a                   ; entry 1-255 -> palette offset 0-254,
+        ld hl,pal_rot           ; turned as Layer 2's palette is now:
+        add a,(hl)              ; (offset + rot) mod 255
+        adc a,0
+        cp 255
+        jr nz,.r
+        xor a
+.r:     ld l,a
         ld h,0
         add hl,hl
         ld a,(pal_cur)
